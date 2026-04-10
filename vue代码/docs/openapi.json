@@ -1,0 +1,658 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "校园快递代取服务 API",
+    "version": "1.0.0",
+    "description": "与当前前端项目对齐的接口定义。默认响应结构为 { code, message, data }。管理员身份当前仍由前端按 username === \"admin\" 判断。"
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "tags": [
+    { "name": "Auth" },
+    { "name": "Tasks" },
+    { "name": "Users" },
+    { "name": "Stats" },
+    { "name": "Notifications" },
+    { "name": "FAQ" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "UserStatus": {
+        "type": "string",
+        "enum": ["active", "disabled"]
+      },
+      "TaskStatus": {
+        "type": "string",
+        "enum": ["open", "claimed", "completed"]
+      },
+      "FeedbackIssueStatus": {
+        "type": "string",
+        "enum": ["pending", "resolved"]
+      },
+      "User": {
+        "type": "object",
+        "required": ["id", "username", "email", "status", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "username": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "status": { "$ref": "#/components/schemas/UserStatus" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AuthSession": {
+        "type": "object",
+        "required": ["token", "user"],
+        "properties": {
+          "token": { "type": "string" },
+          "user": { "$ref": "#/components/schemas/User" }
+        }
+      },
+      "Task": {
+        "type": "object",
+        "required": ["id", "title", "pickupLocation", "pickupCode", "deliveryLocation", "contact", "deadline", "reward", "description", "status", "publisherId", "publisherName", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "pickupLocation": { "type": "string" },
+          "pickupCode": { "type": "string" },
+          "deliveryLocation": { "type": "string" },
+          "contact": { "type": "string" },
+          "deadline": { "type": "string", "format": "date-time" },
+          "reward": { "type": "number" },
+          "description": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/TaskStatus" },
+          "publisherId": { "type": "string" },
+          "publisherName": { "type": "string" },
+          "assigneeId": { "type": "string", "nullable": true },
+          "assigneeName": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "completedAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "Statistics": {
+        "type": "object",
+        "required": ["totalTasks", "openTasks", "claimedTasks", "completedTasks", "totalUsers", "activeUsers", "disabledUsers"],
+        "properties": {
+          "totalTasks": { "type": "integer" },
+          "openTasks": { "type": "integer" },
+          "claimedTasks": { "type": "integer" },
+          "completedTasks": { "type": "integer" },
+          "totalUsers": { "type": "integer" },
+          "activeUsers": { "type": "integer" },
+          "disabledUsers": { "type": "integer" }
+        }
+      },
+      "AppNotification": {
+        "type": "object",
+        "required": ["id", "content", "publishAt", "createdById", "createdByName"],
+        "properties": {
+          "id": { "type": "string" },
+          "content": { "type": "string" },
+          "publishAt": { "type": "string", "format": "date-time" },
+          "createdById": { "type": "string" },
+          "createdByName": { "type": "string" }
+        }
+      },
+      "FaqEntry": {
+        "type": "object",
+        "required": ["id", "question", "answer", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "question": { "type": "string" },
+          "answer": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "FeedbackIssue": {
+        "type": "object",
+        "required": ["id", "content", "createdById", "createdByName", "createdAt", "status"],
+        "properties": {
+          "id": { "type": "string" },
+          "content": { "type": "string" },
+          "createdById": { "type": "string" },
+          "createdByName": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "status": { "$ref": "#/components/schemas/FeedbackIssueStatus" },
+          "reply": { "type": "string", "nullable": true },
+          "repliedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "repliedById": { "type": "string", "nullable": true },
+          "repliedByName": { "type": "string", "nullable": true },
+          "addedToFaq": { "type": "boolean", "nullable": true }
+        }
+      },
+      "ResolveFeedbackResult": {
+        "type": "object",
+        "required": ["issue"],
+        "properties": {
+          "issue": { "$ref": "#/components/schemas/FeedbackIssue" },
+          "faqEntry": { "$ref": "#/components/schemas/FaqEntry", "nullable": true }
+        }
+      },
+      "LoginPayload": {
+        "type": "object",
+        "required": ["username", "password"],
+        "properties": {
+          "username": { "type": "string" },
+          "password": { "type": "string" }
+        }
+      },
+      "RegisterPayload": {
+        "type": "object",
+        "required": ["username", "email", "password"],
+        "properties": {
+          "username": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string" }
+        }
+      },
+      "UpdateProfilePayload": {
+        "type": "object",
+        "required": ["username", "email"],
+        "properties": {
+          "username": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "nullable": true }
+        }
+      },
+      "CreateTaskPayload": {
+        "type": "object",
+        "required": ["title", "pickupLocation", "pickupCode", "deliveryLocation", "contact", "deadline", "reward", "description"],
+        "properties": {
+          "title": { "type": "string" },
+          "pickupLocation": { "type": "string" },
+          "pickupCode": { "type": "string" },
+          "deliveryLocation": { "type": "string" },
+          "contact": { "type": "string" },
+          "deadline": { "type": "string", "format": "date-time" },
+          "reward": { "type": "number" },
+          "description": { "type": "string" }
+        }
+      },
+      "UpdateTaskPayload": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "pickupLocation": { "type": "string" },
+          "pickupCode": { "type": "string" },
+          "deliveryLocation": { "type": "string" },
+          "contact": { "type": "string" },
+          "deadline": { "type": "string", "format": "date-time" },
+          "reward": { "type": "number" },
+          "description": { "type": "string" }
+        }
+      },
+      "StatusUpdatePayload": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "$ref": "#/components/schemas/UserStatus" }
+        }
+      },
+      "CreateNotificationPayload": {
+        "type": "object",
+        "required": ["content", "publishAt"],
+        "properties": {
+          "content": { "type": "string" },
+          "publishAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CreateFeedbackPayload": {
+        "type": "object",
+        "required": ["content"],
+        "properties": {
+          "content": { "type": "string" }
+        }
+      },
+      "ResolveFeedbackPayload": {
+        "type": "object",
+        "required": ["reply", "addToFaq"],
+        "properties": {
+          "reply": { "type": "string" },
+          "addToFaq": { "type": "boolean" }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": { "type": "integer", "example": 400 },
+          "message": { "type": "string" },
+          "data": { "nullable": true }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "注册",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterPayload" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "注册成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/AuthSession" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "注册失败",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "登录",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginPayload" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/AuthSession" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "用户名或密码错误",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "账号被停用",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/profile": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "获取当前用户",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "获取成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/AuthSession" }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录态无效",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks": {
+      "get": {
+        "tags": ["Tasks"],
+        "summary": "获取任务列表",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "获取成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Task" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Tasks"],
+        "summary": "发布任务",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateTaskPayload" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "发布成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/Task" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{id}": {
+      "get": {
+        "tags": ["Tasks"],
+        "summary": "获取任务详情",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "获取成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/Task" }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "任务不存在",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Tasks"],
+        "summary": "编辑任务",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateTaskPayload" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/Task" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Tasks"],
+        "summary": "删除任务",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "任务已被接取，当前不能删除",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "无权限删除",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{id}/claim": {
+      "post": {
+        "tags": ["Tasks"],
+        "summary": "接取任务",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "接取成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/Task" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不能接自己的任务或任务已被接取",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{id}/complete": {
+      "post": {
+        "tags": ["Tasks"],
+        "summary": "完成任务",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "完成成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/Task" }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "只有接单人可完成",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{id}/force-complete": {
+      "post": {
+        "tags": ["Tasks"],
+        "summary": "强制完成任务",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "操作成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/Task" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
